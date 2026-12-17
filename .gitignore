@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.log
+actual_state_*.json
+inventory_sebelum_guardian.yaml
+guardian_task3_backup.py
+/{changed:

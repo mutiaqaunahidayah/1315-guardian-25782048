@@ -61,11 +61,11 @@
       notify: Save Running Config
 
     - name: Configure Guardian VLAN
-      cisco.ios.ios_config:
-        parents:
-          - "vlan {{ switch_policy.critical_vlan.id }}"
-        lines:
-          - "name {{ switch_policy.critical_vlan.name }}"
+      cisco.ios.ios_vlans:
+        config:
+          - vlan_id: "{{ switch_policy.critical_vlan.id }}"
+            name: "{{ switch_policy.critical_vlan.name }}"
+        state: merged
       notify: Save Running Config
 
   handlers:

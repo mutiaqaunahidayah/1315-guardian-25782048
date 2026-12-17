@@ -1,0 +1,75 @@
+---
+- name: Enforce Policy on Router
+  hosts: routers
+  gather_facts: no
+  vars_files:
+    - desired_state.yaml
+
+  tasks:
+    - name: POL-01 Enforce hostname
+      cisco.ios.ios_config:
+        lines:
+          - hostname {{ router.hostname }}
+      notify: Save Running Config
+
+    - name: POL-02 POL-03 Enforce security
+      cisco.ios.ios_config:
+        lines: "{{ item }}"
+      loop: "{{ shared.security }}"
+      notify: Save Running Config
+
+    - name: POL-04 Enforce Loopback99
+      cisco.ios.ios_config:
+        parents: interface {{ router.loopback.interface }}
+        lines:
+          - ip address {{ router.loopback.ip_address }} {{ router.loopback.subnet_mask }}
+          - description {{ router.loopback.description }}
+      notify: Save Running Config
+
+  handlers:
+    - name: Save Running Config
+      cisco.ios.ios_command:
+        commands:
+          - write memory
+
+- name: Enforce Policy on Switch
+  hosts: switches
+  gather_facts: no
+  vars_files:
+    - desired_state.yaml
+
+  tasks:
+    - name: POL-01 Enforce hostname
+      cisco.ios.ios_config:
+        lines:
+          - hostname {{ switch.hostname }}
+      notify: Save Running Config
+
+    - name: POL-02 POL-03 Enforce security
+      cisco.ios.ios_config:
+        lines: "{{ item }}"
+      loop: "{{ shared.security }}"
+      notify: Save Running Config
+
+    - name: POL-05 Enforce VLANs
+      cisco.ios.ios_config:
+        parents: vlan {{ item.id }}
+        lines:
+          - name {{ item.name }}
+      loop: "{{ switch.vlans }}"
+      notify: Save Running Config
+
+    - name: POL-06 Enforce port lockdown
+      cisco.ios.ios_config:
+        parents: interface {{ item.interface }}
+        lines:
+          - description {{ item.description }}
+          - shutdown
+      loop: "{{ switch.locked_ports }}"
+      notify: Save Running Config
+
+  handlers:
+    - name: Save Running Config
+      cisco.ios.ios_command:
+        commands:
+          - write memory

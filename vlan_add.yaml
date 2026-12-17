@@ -1,0 +1,17 @@
+---
+- name: Add VLAN to Switch
+  hosts: switches
+  gather_facts: no
+
+  tasks:
+    - name: Configure MGMT VLAN
+      cisco.ios.ios_config:
+        parents: vlan 248
+        lines:
+          - name MGMT_VLAN
+
+    - name: Configure USERS VLAN
+      cisco.ios.ios_config:
+        parents: vlan 448
+        lines:
+          - name USERS_VLAN

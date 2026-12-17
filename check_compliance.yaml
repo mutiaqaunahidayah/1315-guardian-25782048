@@ -1,0 +1,113 @@
+---
+- name: Compliance Audit Router
+  hosts: routers
+  gather_facts: no
+  vars_files:
+    - desired_state.yaml
+
+  tasks:
+    - name: Collect Router Actual State
+      cisco.ios.ios_facts:
+        gather_subset:
+          - min
+          - interfaces
+          - config
+
+    - name: POL-01 Check Router Hostname
+      ansible.builtin.assert:
+        that:
+          - ansible_net_hostname == router.hostname
+        fail_msg: "[DRIFT DETECTED] POL-01 hostname actual={{ ansible_net_hostname }}"
+        success_msg: "[COMPLIANT] POL-01 hostname {{ ansible_net_hostname }}"
+      ignore_errors: yes
+
+    - name: POL-02 Check Password Encryption
+      ansible.builtin.assert:
+        that:
+          - "'service password-encryption' in ansible_net_config"
+        fail_msg: "[DRIFT DETECTED] POL-02 service password-encryption missing"
+        success_msg: "[COMPLIANT] POL-02 service password-encryption"
+      ignore_errors: yes
+
+    - name: POL-03 Check HTTP Server
+      ansible.builtin.assert:
+        that:
+          - "'no ip http server' in ansible_net_config"
+        fail_msg: "[DRIFT DETECTED] POL-03 no ip http server missing"
+        success_msg: "[COMPLIANT] POL-03 no ip http server"
+      ignore_errors: yes
+
+    - name: POL-04 Check Loopback99
+      ansible.builtin.assert:
+        that:
+          - "'interface Loopback99' in ansible_net_config"
+          - "'description MGMT_POLICY_V2_048' in ansible_net_config"
+          - "'ip address 10.99.48.1 255.255.255.0' in ansible_net_config"
+        fail_msg: "[DRIFT DETECTED] POL-04 Loopback99 IP or description incorrect"
+        success_msg: "[COMPLIANT] POL-04 Loopback99 IP and description"
+      ignore_errors: yes
+
+- name: Compliance Audit Switch
+  hosts: switches
+  gather_facts: no
+  vars_files:
+    - desired_state.yaml
+
+  tasks:
+    - name: Collect Switch Actual State
+      cisco.ios.ios_facts:
+        gather_subset:
+          - min
+          - interfaces
+          - config
+
+    - name: POL-01 Check Switch Hostname
+      ansible.builtin.assert:
+        that:
+          - ansible_net_hostname == switch.hostname
+        fail_msg: "[DRIFT DETECTED] POL-01 hostname actual={{ ansible_net_hostname }}"
+        success_msg: "[COMPLIANT] POL-01 hostname {{ ansible_net_hostname }}"
+      ignore_errors: yes
+
+    - name: POL-02 Check Password Encryption
+      ansible.builtin.assert:
+        that:
+          - "'service password-encryption' in ansible_net_config"
+        fail_msg: "[DRIFT DETECTED] POL-02 service password-encryption missing"
+        success_msg: "[COMPLIANT] POL-02 service password-encryption"
+      ignore_errors: yes
+
+    - name: POL-03 Check HTTP Server
+      ansible.builtin.assert:
+        that:
+          - "'no ip http server' in ansible_net_config"
+        fail_msg: "[DRIFT DETECTED] POL-03 no ip http server missing"
+        success_msg: "[COMPLIANT] POL-03 no ip http server"
+      ignore_errors: yes
+
+    - name: Collect VLAN Information
+      cisco.ios.ios_command:
+        commands:
+          - show vlan brief
+      register: vlan_output
+
+    - name: POL-05 Check VLANs
+      ansible.builtin.assert:
+        that:
+          - vlan_output.stdout[0] is search('10\\s+MGMT_048')
+          - vlan_output.stdout[0] is search('20\\s+CORP_048')
+          - vlan_output.stdout[0] is search('30\\s+GUEST_048')
+          - vlan_output.stdout[0] is search('99\\s+BLACKHOLE_048')
+        fail_msg: "[DRIFT DETECTED] POL-05 VLAN actual: {{ vlan_output.stdout[0] }}"
+        success_msg: "[COMPLIANT] POL-05 VLAN 10, 20, 30, and 99"
+      ignore_errors: yes
+
+    - name: POL-06 Check Ethernet0/3
+      ansible.builtin.assert:
+        that:
+          - "'interface Ethernet0/3' in ansible_net_config"
+          - "'description UNUSED_LOCKED_048' in ansible_net_config"
+          - "'shutdown' in ansible_net_config"
+        fail_msg: "[DRIFT DETECTED] POL-06 Ethernet0/3 description or shutdown incorrect"
+        success_msg: "[COMPLIANT] POL-06 Ethernet0/3 administratively down with description"
+      ignore_errors: yes

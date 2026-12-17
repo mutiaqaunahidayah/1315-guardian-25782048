@@ -1,0 +1,11 @@
+---
+- name: Configure Interface
+  hosts: all
+  gather_facts: no
+
+  tasks:
+    - name: Activate E0/1 Interface
+      cisco.ios.ios_config:
+        parents: interface Ethernet0/1
+        lines:
+          - no shutdown
